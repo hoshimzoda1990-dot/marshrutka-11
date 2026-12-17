@@ -3,16 +3,23 @@ package com.marshrutka11
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -31,13 +38,14 @@ import androidx.compose.ui.unit.sp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MarshrutkaScreen()
+                    MarshrutkaAppScreen()
                 }
             }
         }
@@ -45,88 +53,200 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MarshrutkaScreen() {
-    var count by remember { mutableIntStateOf(0) }
+fun MarshrutkaAppScreen() {
+    var trips by remember { mutableIntStateOf(0) }
+    var passengers by remember { mutableIntStateOf(0) }
+    var isForward by remember { mutableIntStateOf(true) }
 
-    Column(
+    val forwardStops = listOf(
+        "Остановка 1 (начальная — укажи свою точку)",
+        "Остановка 2 (промежуточная)",
+        "Остановка 3 (центр / пересадка)",
+        "Остановка 4 (конечная — укажи свою точку)"
+    )
+    val returnStops = forwardStops.reversed()
+    val activeStops = if (isForward) forwardStops else returnStops
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Маршрутка 11 — Худжанд",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
+        item {
+            Column {
                 Text(
-                    text = "Городской маршрут № 11",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp
+                    text = "Маршрутка 11 — Худжанд",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Учёт за смену (рейсы / пассажиры)"
+                    text = "Рабочий экран учёта и маршрута",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
             ) {
-                Text(
-                    text = "Счётчик",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = count.toString(),
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Городской маршрут № 11",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Рейсов за смену: $trips   •   Пассажиров: $passengers",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Интервал и заметки: укажи свои данные по смене",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+        item {
+            CounterCard(
+                title = "Счётчик рейсов",
+                value = trips,
+                onAddOne = { trips++ },
+                onAddFive = { trips += 5 },
+                onMinusOne = { if (trips > 0) trips-- },
+                onReset = { trips = 0 }
+            )
+        }
+
+        item {
+            CounterCard(
+                title = "Счётчик пассажиров",
+                value = passengers,
+                onAddOne = { passengers++ },
+                onAddFive = { passengers += 5 },
+                onMinusOne = { if (passengers > 0) passengers-- },
+                onReset = { passengers = 0 }
+            )
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = { if (count > 0) count-- },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(text = "−1", fontSize = 18.sp)
+                    Text(
+                        text = "Остановки маршрута № 11",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = isForward,
+                            onClick = { isForward = true },
+                            label = { Text("Туда") }
+                        )
+                        FilterChip(
+                            selected = !isForward,
+                            onClick = { isForward = false },
+                            label = { Text("Обратно") }
+                        )
                     }
 
-                    Button(
-                        onClick = { count++ },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(text = "+1", fontSize = 18.sp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    activeStops.forEachIndexed { index, stopName ->
+                        if (index > 0) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        Text(
+                            text = "${index + 1}. $stopName",
+                            fontSize = 15.sp
+                        )
                     }
                 }
+            }
+        }
+    }
+}
 
-                Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun CounterCard(
+    title: String,
+    value: Int,
+    onAddOne: () -> Unit,
+    onAddFive: () -> Unit,
+    onMinusOne: () -> Unit,
+    onReset: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = title,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = value.toString(),
+                fontSize = 42.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedButton(
-                    onClick = { count = 0 },
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = onMinusOne,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(text = "Сбросить")
+                    Text(text = "−1", fontSize = 16.sp)
                 }
+                Button(
+                    onClick = onAddOne,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = "+1", fontSize = 16.sp)
+                }
+                Button(
+                    onClick = onAddFive,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = "+5", fontSize = 16.sp)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onReset,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(text = "Сбросить")
             }
         }
     }
